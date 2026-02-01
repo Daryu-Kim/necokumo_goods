@@ -1,17 +1,74 @@
 <!DOCTYPE html>
 <html lang="">
   <head>
-    <meta charset="utf-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width,initial-scale=1.0">
-    <link rel="icon" href="<%= BASE_URL %>favicon.ico">
-    <title><%= htmlWebpackPlugin.options.title %></title>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <link rel="icon" href="<%= BASE_URL %>favicon.ico" />
+    <link
+      href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/icon?family=Material+Icons+Round"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/gh/sun-typeface/SUITE@2/fonts/static/woff2/SUITE.css"
+      rel="stylesheet"
+    />
+    <title>네코쿠모 굿즈샵 - 당신의 일상을 더 귀엽게</title>
+    <meta
+      name="description"
+      content="아크릴 키링부터 스티커, 맞춤 제작 판촉물까지. 네코쿠모가 직접 고른 특별한 굿즈 컬렉션을 만나보세요."
+    />
+    <meta
+      name="keywords"
+      content="네코쿠모, 네코쿠모 굿즈, NECOKUMO GOODS SHOP, 키링, 아크릴 키링, 금속 키링, 스티커, 문구류, 판촉물, 악세사리, 귀여운 굿즈, 캐릭터 굿즈, 선물용 굿즈, 소장용 굿즈"
+    />
+    <!-- ✅ Open Graph 메타태그 (SNS 공유용) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="네코쿠모 굿즈샵 공식몰" />
+    <meta property="og:url" content="https://necokumo-goods.co.kr/" />
+    <meta
+      property="og:title"
+      content="네코쿠모 굿즈샵 - 당신의 일상을 더 귀엽게"
+    />
+    <meta
+      property="og:description"
+      content="아크릴 키링부터 스티커, 맞춤 제작 판촉물까지. 네코쿠모가 직접 고른 특별한 굿즈 컬렉션을 만나보세요."
+    />
+    <meta
+      property="og:image"
+      content="https://firebasestorage.googleapis.com/v0/b/necokumo-c21e3.firebasestorage.app/o/og_image.png?alt=media&token=e6e75192-84b6-4afa-b76f-87f653319bc5"
+    />
+
+    <!-- ✅ Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="네코쿠모 굿즈샵 - 당신의 일상을 더 귀엽게"
+    />
+    <meta
+      name="twitter:description"
+      content="아크릴 키링부터 스티커, 맞춤 제작 판촉물까지. 네코쿠모가 직접 고른 특별한 굿즈 컬렉션을 만나보세요."
+    />
+    <meta
+      name="twitter:image"
+      content="https://firebasestorage.googleapis.com/v0/b/necokumo-c21e3.firebasestorage.app/o/twitter_image.png?alt=media&token=230396ce-8316-40f0-849d-4dc9d4382216"
+    />
   </head>
+
   <body>
     <noscript>
-      <strong>We're sorry but <%= htmlWebpackPlugin.options.title %> doesn't work properly without JavaScript enabled. Please enable it to continue.</strong>
+      <strong
+        >We're sorry but <%= htmlWebpackPlugin.options.title %> doesn't work
+        properly without JavaScript enabled. Please enable it to
+        continue.</strong
+      >
     </noscript>
     <div id="app"></div>
     <!-- built files will be auto injected -->
+    <script src="//t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
   </body>
 </html>
