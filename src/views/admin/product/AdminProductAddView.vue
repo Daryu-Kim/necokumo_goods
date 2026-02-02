@@ -107,71 +107,7 @@
       <div>
         <h4>상품 상세설명</h4>
         <div>
-          <textarea
-            type="text"
-            v-model="productDetail"
-            rows="10"
-            placeholder="예시) <img src='https://picsum.photos/600' style='width: 100%;' />"
-          ></textarea>
-          <div style="display: grid; grid-template-columns: repeat(6, 1fr)">
-            <button @click="crawlProduct('medusa')" :disabled="isBusy">
-              메두사
-            </button>
-            <button @click="crawlProduct('vapetopia')" :disabled="isBusy">
-              베이프토피아
-            </button>
-            <button @click="crawlProduct('purecloud')" :disabled="isBusy">
-              퓨어클라우드
-            </button>
-            <button @click="crawlProduct('vapecompany')" :disabled="isBusy">
-              베이프컴퍼니
-            </button>
-            <button @click="crawlProduct('0vape')" :disabled="isBusy">
-              영베이프
-            </button>
-            <button @click="crawlProduct('emvape')" :disabled="isBusy">
-              이엠베이프
-            </button>
-            <button @click="crawlProduct('siasiu')" :disabled="isBusy">
-              샤슈베이프
-            </button>
-            <button @click="crawlProduct('vanom')" :disabled="isBusy">
-              베놈
-            </button>
-            <button @click="crawlProduct('cigarman')" :disabled="isBusy">
-              시가맨
-            </button>
-            <button @click="crawlProduct('bluemong')" :disabled="isBusy">
-              블루몽
-            </button>
-            <button @click="crawlProduct('airvaper')" :disabled="isBusy">
-              에어베이퍼
-            </button>
-            <button @click="crawlProduct('beba')" :disabled="isBusy">
-              베이프바스켓
-            </button>
-            <button @click="crawlProduct('boomboom')" :disabled="isBusy">
-              붐붐리퀴드
-            </button>
-            <button @click="crawlProduct('dragonvapes')" :disabled="isBusy">
-              용트림
-            </button>
-            <button @click="crawlProduct('kvape')" :disabled="isBusy">
-              케이베이프
-            </button>
-            <button @click="crawlProduct('paxvape')" :disabled="isBusy">
-              팍스베이프
-            </button>
-            <button @click="crawlProduct('manual')" :disabled="isBusy">
-              수동
-            </button>
-            <button
-              @click="openDialog"
-              :disabled="productDetailImages.length === 0"
-            >
-              미리보기
-            </button>
-          </div>
+          <QuillEditor theme="snow" v-model="productDetail" toolbar="full"></QuillEditor>
         </div>
       </div>
     </div>
@@ -268,21 +204,6 @@
         {{ route.query.id ? "상품 수정하기" : "상품 등록하기" }}
       </button>
     </div>
-    <dialog ref="dialogRef">
-      <header>
-        <h2>상품 상세이미지 미리보기</h2>
-        <button @click="closeDialog">
-          <span class="material-icons-round">close</span>
-        </button>
-      </header>
-      <main>
-        <img
-          v-for="(image, index) in productDetailImages"
-          :key="index"
-          :src="image"
-        />
-      </main>
-    </dialog>
   </div>
 </template>
 
@@ -323,7 +244,6 @@ const productOriginPrice = ref(0);
 const productSellPrice = ref(0);
 const productBuyPrice = ref(0);
 const productBuyDeliveryPrice = ref(3000);
-const dialogRef = ref(null);
 
 const category0List = ref([]);
 const category1List = ref([]);
@@ -398,6 +318,29 @@ const generateExcelContent = () => {
   productBuyPrice.value = parseInt(data[3]);
 };
 
+const imageHandler = () => {
+  const input = document.createElement("input")
+  input.type = "file"
+  input.accept = "image/*"
+  input.click()
+
+  input.onchange = async () => {
+    const file = input.files[0]
+    const reader = new FileReader()
+
+    reader.onload = () => {
+      const base64Img = reader.result
+
+      // Base64 이미지를 에디터에 삽입
+      const quill = this.quill
+      const range = quill.getSelection()
+      quill.insertEmbed(range.index, "image", base64Img)
+    }
+
+    reader.readAsDataURL(file)
+  }
+}
+
 const changeCategory0 = async () => {
   try {
     isBusy.value = true;
@@ -439,360 +382,6 @@ const changeCategory1 = async () => {
   }
 };
 
-const crawlProduct = async (buyer) => {
-  try {
-    isBusy.value = true;
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(productDetail.value, "text/html");
-
-    let thumbnailImage = null;
-    let detailImages = [];
-    let options = [];
-
-    let replaceUrl = "";
-    switch (buyer) {
-      case "medusa":
-        replaceUrl = "https://medusamall.com";
-        thumbnailImage = doc.querySelector("#big_img_box > div > img");
-        detailImages = doc.querySelectorAll("#prdDetail > div.cont img");
-        options = doc.querySelectorAll(
-          "table.xans-element-.xans-product.xans-product-option.xans-record- optgroup > option"
-        );
-        if (options.length == 0) {
-          options = doc.querySelectorAll(
-            "table.xans-element-.xans-product.xans-product-option.xans-record- option"
-          );
-        }
-        break;
-      case "vapetopia":
-        replaceUrl = "";
-        thumbnailImage = doc.querySelector(
-          "#contents > div.xans-element-.xans-product.xans-product-detail.section > div.detailArea > div.xans-element-.xans-product.xans-product-image.imgArea > div.RW > div.prdImg > div > a > img"
-        );
-        detailImages = doc.querySelectorAll("#prdDetail img");
-        options = doc.querySelectorAll(
-          "table.xans-element-.xans-product.xans-product-option.xans-record- optgroup > option"
-        );
-        if (options.length == 0) {
-          options = doc.querySelectorAll(
-            "table.xans-element-.xans-product.xans-product-option.xans-record- option"
-          );
-        }
-        break;
-      case "purecloud":
-        replaceUrl = "";
-        thumbnailImage = doc.querySelector("#sit_pvi_big > a > img");
-        detailImages = doc.querySelectorAll("#sit_inf_explan img");
-        options = doc.querySelectorAll("#it_option_1 option");
-        if (options.length == 0) {
-          options = doc.querySelectorAll("#it_option_1 > option");
-        }
-        break;
-      case "vapecompany":
-        replaceUrl = "https://vapecompany.co.kr";
-        thumbnailImage = doc.querySelector(
-          "#contents > div.xans-element-.xans-product.xans-product-detail.section > div.detailArea > div.xans-element-.xans-product.xans-product-image.imgArea > div.RW > div.prdImg > div > a > img"
-        );
-        detailImages = doc.querySelectorAll(
-          "#prdDetail > div:nth-child(1) > div img"
-        );
-        if (detailImages.length == 0) {
-          detailImages = doc.querySelectorAll("#prdDetail > div img");
-        }
-        options = doc.querySelectorAll(
-          "table.xans-element-.xans-product.xans-product-option.xans-record- optgroup > option"
-        );
-        if (options.length == 0) {
-          options = doc.querySelectorAll(
-            "table.xans-element-.xans-product.xans-product-option.xans-record- option"
-          );
-        }
-        break;
-      case "0vape":
-        replaceUrl = "";
-        thumbnailImage = doc.querySelector(
-          "#shopProductImgsMainDiv > div.shopProductImgMainWrapper.type_thumbnails.sequence_0.on > div"
-        );
-        detailImages = doc.querySelectorAll("div.productDetailSection img");
-        options = doc.querySelectorAll(
-          "#shopProductContentInfo > div.shopProductOptionListDiv.row.selectOptions.designSettingElement.text-body > div.productOption.custom-select-wrapper > div > div > div.custom-select-box-list-inner > div > div"
-        );
-        break;
-      case "emvape":
-        replaceUrl = "";
-        thumbnailImage = doc.querySelector(
-          "#contents > div.xans-element-.xans-product.xans-product-detail.section > div.detailArea > div.xans-element-.xans-product.xans-product-image.imgArea > div.RW > div.prdImg > div > a > img"
-        );
-        detailImages = doc.querySelectorAll("#prdDetail img");
-        options = doc.querySelectorAll(
-          "table.xans-element-.xans-product.xans-product-option.xans-record- optgroup > option"
-        );
-        if (options.length == 0) {
-          options = doc.querySelectorAll(
-            "table.xans-element-.xans-product.xans-product-option.xans-record- option"
-          );
-        }
-        break;
-      case "siasiu":
-        replaceUrl = "";
-        thumbnailImage = doc.querySelector("div.thumb-item__main-img > img");
-        detailImages = doc.querySelectorAll("#PRODUCT_DETAIL img");
-        options = doc.querySelectorAll("div.select optgroup option");
-        if (options.length == 0) {
-          options = doc.querySelectorAll("div.select option");
-        }
-        break;
-      case "vanom":
-        replaceUrl = "";
-        thumbnailImage = doc.querySelector("#btn_owl_0 > a > img");
-        detailImages = doc.querySelectorAll("#prod_detail_body > p > img");
-        options = doc.querySelectorAll(
-          "#prod_options > div > div > div.txt_l > label"
-        );
-        break;
-      case "cigarman":
-        replaceUrl = "https://cigarman.co.kr/";
-        thumbnailImage = doc.querySelector("img.ThumbImage");
-        detailImages = doc.querySelectorAll("#prdDetail > div.cont img");
-        options = doc.querySelectorAll(
-          "table.xans-element-.xans-product.xans-product-option.xans-record- optgroup > option"
-        );
-        if (options.length == 0) {
-          options = doc.querySelectorAll(
-            "table.xans-element-.xans-product.xans-product-option.xans-record- option"
-          );
-        }
-        break;
-      case "bluemong":
-        replaceUrl = "https://blumongvape.com";
-        thumbnailImage = doc.querySelector("#prdDetailImg > img");
-        detailImages = doc.querySelectorAll("#prdDetail img");
-        options = doc.querySelectorAll(
-          "#product_option_id1 > optgroup > option"
-        );
-        if (options.length == 0) {
-          options = doc.querySelectorAll("#product_option_id1 > option");
-        }
-        break;
-      case "airvaper":
-        replaceUrl = "https://airvaper.com";
-        thumbnailImage = doc.querySelector("#contents .thumbnail img");
-        detailImages = doc.querySelectorAll("#prdDetail > div.cont img");
-        options = doc.querySelectorAll(
-          "#product_option_id1 > optgroup > option"
-        );
-        if (options.length == 0) {
-          options = doc.querySelectorAll("#product_option_id1 > option");
-        }
-        break;
-      case "beba":
-        replaceUrl = "";
-        thumbnailImage = doc.querySelector("#mainImage > img");
-        detailImages = doc.querySelectorAll(
-          "#detail > div.detail_cont > div img"
-        );
-        options = doc.querySelectorAll(
-          "#frmView > div > div > div.item_detail_list > div > dl > dd > select > optgroup > option"
-        );
-        if (options.length == 0) {
-          options = doc.querySelectorAll(
-            "#frmView > div > div > div.item_detail_list > div > dl > dd > select > option"
-          );
-        }
-        break;
-      case "boomboom":
-        replaceUrl = "https://boomboomliquid.com";
-        thumbnailImage = doc.querySelector(
-          "#contents > div.xans-element-.xans-product.xans-product-detail > div.detailArea > div.xans-element-.xans-product.xans-product-image.imgArea > div.keyImg > div > a > img"
-        );
-        detailImages = doc.querySelectorAll("#prdDetail > div > div img");
-        options = doc.querySelectorAll(
-          "#product_option_id1 > optgroup > option"
-        );
-        if (options.length == 0) {
-          options = doc.querySelectorAll("#product_option_id1 > option");
-        }
-        break;
-      case "dragonvapes":
-        replaceUrl = "https://dragonvapes.kr";
-        thumbnailImage = doc.querySelector(
-          "#contents2 > div.xans-element-.xans-product.xans-product-detail > div.detailArea > div.xans-element-.xans-product.xans-product-image.imgArea > div > div.thumbnail > a > img"
-        );
-        detailImages = doc.querySelectorAll(
-          "#contents2 > div.xans-element-.xans-product.xans-product-detail > div.xans-element-.xans-product.xans-product-additional > div.cont > div.edibot-product-detail > div > img"
-        );
-        options = doc.querySelectorAll(
-          "#product_option_id1 > optgroup > option"
-        );
-        if (options.length == 0) {
-          options = doc.querySelectorAll("#product_option_id1 > option");
-        }
-        break;
-      case "kvape":
-        replaceUrl = "https://www.k-vape.co.kr/";
-        thumbnailImage = doc.querySelector("#goods_view_img");
-        detailImages = doc.querySelectorAll(
-          "#glores-B-view-tab-cont1 > div.glores-B-goods-content > p > img"
-        );
-        break;
-      case "paxvape":
-        replaceUrl = "";
-        thumbnailImage = doc.querySelector("img.ThumbImage");
-        detailImages = doc.querySelectorAll("#prdDetail img");
-        options = doc.querySelectorAll("#product_option_id1 option");
-        if (options.length == 0) {
-          options = doc.querySelectorAll(
-            "#product_option_id1 > optgroup > option"
-          );
-        }
-        break;
-      case "manual":
-        replaceUrl = "";
-        detailImages = doc.querySelectorAll("img");
-        break;
-      default:
-        replaceUrl = "";
-        break;
-    }
-
-    switch (buyer) {
-      case "0vape": {
-        console.log(thumbnailImage);
-        const backgroundImage = thumbnailImage.style.backgroundImage;
-        productThumbnail.value = backgroundImage.match(
-          /url\(["']?(.*?)["']?\)/
-        )[1];
-        break;
-      }
-      case "manual": {
-        productThumbnail.value = "";
-        break;
-      }
-      default: {
-        productThumbnail.value = thumbnailImage.src.replace(
-          window.location.origin,
-          replaceUrl
-        );
-        break;
-      }
-    }
-
-    productDetailImages.value = Array.from(detailImages).map((img) => {
-      switch (buyer) {
-        case "vapecompany":
-          img.getAttribute("ec-data-src")
-            ? (img.src = replaceUrl + img.getAttribute("ec-data-src"))
-            : "";
-          break;
-        case "0vape":
-          img.getAttribute("data-src")
-            ? (img.src = replaceUrl + img.getAttribute("data-src"))
-            : "";
-          break;
-        default:
-          break;
-      }
-      return img.src.replace(window.location.origin, replaceUrl);
-    });
-
-    optionList.value = [];
-    if (buyer !== "vanom") {
-      Array.from(options)
-        .filter((opt) => {
-          if (opt.value === "" || opt.value === "*" || opt.value === "**")
-            return false;
-
-          let text = opt.textContent.replace("[품절]", "").trim();
-
-          if (text.includes("[")) return false;
-          if (text.includes("제조")) return false;
-
-          return true;
-        })
-        .map((opt) => {
-          let text = opt.textContent;
-
-          // [품절] 제거
-          text = text.replace("[품절]", "").trim();
-
-          // (…원) 패턴을 임시 치환
-          const pricePatterns = [];
-          text = text.replace(/\(-?\d{1,3}(,\d{3})*원\)/g, (match) => {
-            pricePatterns.push(match);
-            return `__PRICE${pricePatterns.length - 1}__`;
-          });
-
-          // 나머지 괄호 및 괄호 안 내용 제거
-          text = text.replaceAll(/\([^()]*\)/g, "");
-
-          // 가격 패턴 복원
-          pricePatterns.forEach((price, idx) => {
-            const placeholder = `__PRICE${idx}__`;
-            text = text.replace(placeholder, price);
-          });
-
-          // 남은 공백 정리
-          return text.trim();
-        })
-        .forEach((option, index) => {
-          optionList.value.push({
-            optionCode: (index + 1).toString().padStart(4, "0"),
-            optionName: option,
-            optionStock: 0,
-          });
-        });
-    } else {
-      Array.from(options)
-        .filter((opt) => {
-          if (
-            opt.getAttribute("data-optcode") === "" ||
-            opt.getAttribute("data-optcode") === "*" ||
-            opt.getAttribute("data-optcode") === "**"
-          )
-            return false;
-
-          return true;
-        })
-        .map((opt) => {
-          let text = opt.getAttribute("data-title");
-
-          // [품절] 제거
-          text = text.replace("[품절]", "").trim();
-
-          // (…원) 패턴을 임시 치환
-          const pricePatterns = [];
-          text = text.replace(/\(-?\d{1,3}(,\d{3})*원\)/g, (match) => {
-            pricePatterns.push(match);
-            return `__PRICE${pricePatterns.length - 1}__`;
-          });
-
-          // 나머지 괄호 및 괄호 안 내용 제거
-          text = text.replace(/\([^()]*\)/g, "");
-
-          // 가격 패턴 복원
-          pricePatterns.forEach((price, idx) => {
-            const placeholder = `__PRICE${idx}__`;
-            text = text.replace(placeholder, price);
-          });
-
-          // 남은 공백 정리
-          return text.trim();
-        })
-        .forEach((option, index) => {
-          optionList.value.push({
-            optionCode: (index + 1).toString().padStart(4, "0"),
-            optionName: option,
-            optionStock: 0,
-          });
-        });
-    }
-    isBusy.value = false;
-  } catch (error) {
-    console.error(error);
-    isBusy.value = false;
-  }
-};
-
 const addOption = () => {
   const newOption = {
     optionCode: (optionList.value.length + 1).toString().padStart(4, "0"),
@@ -800,14 +389,6 @@ const addOption = () => {
     optionStock: 0,
   };
   optionList.value.push(newOption);
-};
-
-const openDialog = () => {
-  dialogRef.value.showModal();
-};
-
-const closeDialog = () => {
-  dialogRef.value.close();
 };
 
 function isDifferentArrays(arr1, arr2) {
