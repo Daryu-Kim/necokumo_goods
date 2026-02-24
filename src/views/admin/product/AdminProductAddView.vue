@@ -107,7 +107,11 @@
       <div>
         <h4>상품 상세설명</h4>
         <div>
-          <QuillEditor theme="snow" v-model="productDetail" toolbar="full"></QuillEditor>
+          <quill-editor
+            :value="productDetail"
+            @ready="onEditorReady"
+            @change="onEditorChange"
+          ></quill-editor>
         </div>
       </div>
     </div>
@@ -220,7 +224,7 @@ import {
   updateDoc,
 } from "firebase/firestore";
 import { onMounted, ref, computed } from "vue";
-import { db } from "@/lib/firebase";
+import { db, storage } from "@/lib/firebase";
 import { generateUUIDFromSeed } from "@/lib/utils";
 import { uploadImageByUrl } from "@/lib/imgbb";
 import router from "@/router";
@@ -228,6 +232,7 @@ import { useRoute } from "vue-router";
 import { getUserId } from "@/lib/auth";
 import { Icon } from "@vicons/utils";
 import { Trash } from "@vicons/ionicons5";
+import { ref as SRef, uploadString, getDownloadURL } from "firebase/storage";
 
 const isBusy = ref(false);
 
@@ -253,7 +258,7 @@ const category0Select = ref(null);
 const category1Select = ref(null);
 const category2Select = ref(null);
 
-const productDetailImages = ref([]);
+const editorInstance = ref(null);
 
 const selectedCategory = computed(() => {
   if (category0Select.value && category1Select.value && category2Select.value) {
@@ -318,28 +323,64 @@ const generateExcelContent = () => {
   productBuyPrice.value = parseInt(data[3]);
 };
 
-const imageHandler = () => {
-  const input = document.createElement("input")
-  input.type = "file"
-  input.accept = "image/*"
-  input.click()
+const onEditorReady = (quill) => {
+  editorInstance.value = quill;
 
-  input.onchange = async () => {
-    const file = input.files[0]
-    const reader = new FileReader()
+  // 이미지 업로드 핸들러 재정의
+  quill.getModule("toolbar").addHandler("image", () => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.click();
 
-    reader.onload = () => {
-      const base64Img = reader.result
+    input.onchange = () => {
+      const file = input.files[0];
+      const reader = new FileReader();
+      reader.onload = () => {
+        const base64 = reader.result;
+        const range = quill.getSelection();
+        quill.insertEmbed(range.index, "image", base64);
+      };
+      reader.readAsDataURL(file);
+    };
+  });
+};
 
-      // Base64 이미지를 에디터에 삽입
-      const quill = this.quill
-      const range = quill.getSelection()
-      quill.insertEmbed(range.index, "image", base64Img)
-    }
+const onEditorChange = (data) => {
+  productDetail.value = data.html;
+  console.log(productDetail.value, data);
+};
 
-    reader.readAsDataURL(file)
+const processEditorImages = async (productId) => {
+  let html = productDetail.value;
+
+  // Base64 이미지 정규식
+  const base64Regex = /<img[^>]+src="data:image\/[^">]+"[^>]*>/g;
+
+  const matches = html.match(base64Regex);
+
+  if (!matches) return html; // Base64 이미지 없으면 그대로 리턴
+
+  for (let i = 0; i < matches.length; i++) {
+    const imgTag = matches[i];
+    const base64 = imgTag.match(/src="([^"]+)"/)[1];
+
+    const storagePath = `product/${productId}/editor/${Date.now()}_${i}.png`;
+    const storageRef = SRef(storage, storagePath);
+
+    // Base64 → Storage 업로드
+    await uploadString(storageRef, base64, "data_url");
+    const downloadURL = await getDownloadURL(storageRef);
+
+    // Base64 태그를 URL 태그로 치환
+    const newImgTag = imgTag
+      .replace(base64, downloadURL)
+      .replace("<img", '<img style="width:100%;height:auto"');
+    html = html.replace(imgTag, newImgTag);
   }
-}
+
+  return html;
+};
 
 const changeCategory0 = async () => {
   try {
@@ -391,12 +432,6 @@ const addOption = () => {
   optionList.value.push(newOption);
 };
 
-function isDifferentArrays(arr1, arr2) {
-  return (
-    arr1.length !== arr2.length || arr1.some((url, idx) => url !== arr2[idx])
-  );
-}
-
 const addProduct = async () => {
   try {
     isBusy.value = true;
@@ -410,6 +445,7 @@ const addProduct = async () => {
       // 상품 수정 로직
       const uuid = route.query.id;
       let updateData = {};
+      console.log(productDetail.value);
 
       updateData.viewMinUserGrade = viewMinUserGrade.value;
 
@@ -432,21 +468,9 @@ const addProduct = async () => {
         updateData.productName = productName.value;
       }
 
-      const originDetailUrls = (productOriginData.value.productDetailUrl || [])
-        .map((detail) => detail.imageOriginUrl)
-        .filter(Boolean);
-      if (isDifferentArrays(productDetailImages.value, originDetailUrls)) {
-        const detailImageURL = await Promise.all(
-          Array.from(productDetailImages.value).map(async (item, index) => {
-            const data = await uploadImageByUrl("detail", item, uuid, index);
-            return {
-              imageOriginUrl: data?.imageOriginUrl,
-            };
-          })
-        );
-        updateData.productDetailUrl = detailImageURL;
-        console.log(detailImageURL);
-      }
+      const finalDetailHTML = await processEditorImages(uuid);
+
+      updateData.productDetail = finalDetailHTML;
 
       const searchKeywords = [];
 
@@ -480,18 +504,18 @@ const addProduct = async () => {
 
       updateData.isRecommend = isRecommend.value;
 
-      const thumbnailURL = await uploadImageByUrl(
-        "thumbnail",
-        productThumbnail.value,
-        uuid,
-        0
-      );
-      if (
-        productOriginData.value.productThumbnailUrl.originalUrl !==
-        thumbnailURL.originalUrl
-      ) {
-        updateData.productThumbnailUrl = thumbnailURL;
-      }
+      // const thumbnailURL = await uploadImageByUrl(
+      //   "thumbnail",
+      //   productThumbnail.value,
+      //   uuid,
+      //   0
+      // );
+      // if (
+      //   productOriginData.value.productThumbnailUrl.originalUrl !==
+      //   thumbnailURL.originalUrl
+      // ) {
+      //   updateData.productThumbnailUrl = thumbnailURL;
+      // }
 
       updateData.updatedAt = Timestamp.fromDate(new Date());
 
@@ -508,15 +532,7 @@ const addProduct = async () => {
         uuid,
         0
       );
-
-      const detailImageURL = await Promise.all(
-        Array.from(productDetailImages.value).map(async (item, index) => {
-          const data = await uploadImageByUrl("detail", item, uuid, index);
-          return {
-            imageOriginUrl: data?.imageOriginUrl,
-          };
-        })
-      );
+      const finalDetailHTML = await processEditorImages(uuid);
 
       const category = [
         category0Select.value?.categoryId,
@@ -561,7 +577,7 @@ const addProduct = async () => {
         productCategory: category,
         optionList: optionList.value,
         productThumbnailUrl: thumbnailURL,
-        productDetailUrl: detailImageURL,
+        productDetail: finalDetailHTML,
         productLikeCount: 0,
         productViewCount: 0,
         productNameKeywords: finalKeywords,
@@ -599,11 +615,6 @@ onMounted(async () => {
       ).data();
       productOriginData.value = originData;
 
-      // 데이터 가공
-      const detailUrls = (originData.productDetailUrl || [])
-        .map((detail) => detail.imageOriginUrl)
-        .filter(Boolean); // originUrl이 없는 경우 제외
-
       // 기존 Product Data 매치
       viewMinUserGrade.value = originData.viewMinUserGrade;
 
@@ -636,7 +647,7 @@ onMounted(async () => {
       viewMinUserGrade.value = originData.viewMinUserGrade;
       isRecommend.value = originData.isRecommend;
 
-      productDetailImages.value = detailUrls;
+      productDetail.value = originData.productDetail || "";
 
       productOriginPrice.value = originData.productOriginPrice;
       productSellPrice.value = originData.productSellPrice;

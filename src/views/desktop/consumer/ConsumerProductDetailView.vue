@@ -1,7 +1,7 @@
 <template>
   <div class="consumer-product-detail" v-if="productData">
     <div class="product-info-container">
-      <img :src="productData.productThumbnailUrl.originalUrl" />
+      <img :src="productData.productThumbnailUrl" />
       <div>
         <h1>{{ productData.productName }}</h1>
         <hr />
@@ -142,13 +142,7 @@
       </div>
     </div>
     <hr />
-    <div class="product-detail-container">
-      <img
-        :src="item.imageOriginUrl"
-        v-for="(item, index) in productData.productDetailUrl"
-        :key="index"
-      />
-    </div>
+    <div class="product-detail-container" v-html="productData.productDetail"></div>
   </div>
 </template>
 
@@ -579,10 +573,9 @@ watch(() => option.value, async (newVal, oldVal) => {
   }
 
   > .product-detail-container {
-    display: flex;
-    flex-direction: column;
-    > img {
-      width: 100%;
+    > p img {
+      width: 100% !important;
+      height: auto !important;
     }
   }
 }

@@ -208,7 +208,7 @@ onMounted(async () => {
     const item = doc.data();
     return [
       {
-        content: item.productThumbnailUrl.originalUrl,
+        content: item.productThumbnailUrl,
         editable: false,
       },
       {
